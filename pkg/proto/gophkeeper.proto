@@ -1,0 +1,177 @@
+syntax = "proto3";
+
+package gophkeeper;
+
+option go_package = "gophkeeper/pkg/proto";
+
+import "google/protobuf/timestamp.proto";
+
+// GophKeeper service defines the main API for client-server interaction
+service GophKeeper {
+  // Authentication operations
+  rpc Register(RegisterRequest) returns (RegisterResponse);
+  rpc Login(LoginRequest) returns (LoginResponse);
+  
+  // Data operations
+  rpc CreateItem(CreateItemRequest) returns (CreateItemResponse);
+  rpc UpdateItem(UpdateItemRequest) returns (UpdateItemResponse);
+  rpc DeleteItem(DeleteItemRequest) returns (DeleteItemResponse);
+  rpc GetItem(GetItemRequest) returns (GetItemResponse);
+  rpc ListItems(ListItemsRequest) returns (ListItemsResponse);
+  
+  // Synchronization
+  rpc SyncData(SyncDataRequest) returns (SyncDataResponse);
+}
+
+// Authentication messages
+
+message RegisterRequest {
+  string username = 1;
+  string password = 2;
+  string email = 3;
+}
+
+message RegisterResponse {
+  string user_id = 1;
+  string token = 2;
+  string message = 3;
+}
+
+message LoginRequest {
+  string username = 1;
+  string password = 2;
+  string otp_code = 3; // Optional OTP for two-factor authentication
+}
+
+message LoginResponse {
+  string user_id = 1;
+  string token = 2;
+  bool requires_otp = 3;
+  string otp_secret = 4; // Returned only during OTP setup
+}
+
+// Data item types
+
+enum ItemType {
+  ITEM_TYPE_UNSPECIFIED = 0;
+  CREDENTIALS = 1;      // Login/password pairs
+  TEXT = 2;             // Arbitrary text data
+  BINARY = 3;           // Arbitrary binary data
+  CARD = 4;             // Bank card details
+}
+
+// Credentials data structure
+message CredentialsData {
+  string login = 1;
+  string password = 2;
+  string url = 3;
+}
+
+// Text data structure
+message TextData {
+  string content = 1;
+}
+
+// Binary data structure
+message BinaryData {
+  bytes content = 1;
+  string filename = 2;
+  string mime_type = 3;
+}
+
+// Bank card data structure
+message CardData {
+  string number = 1;           // Card number
+  string holder_name = 2;      // Cardholder name
+  string expiry_date = 3;      // Expiration date (MM/YY)
+  string cvv = 4;              // CVV code
+  string bank_name = 5;        // Bank name
+}
+
+// Main data item
+message DataItem {
+  string id = 1;
+  string user_id = 2;
+  ItemType type = 3;
+  string name = 4;             // User-friendly name for the item
+  string metadata = 5;         // Arbitrary textual meta-information
+  google.protobuf.Timestamp created_at = 6;
+  google.protobuf.Timestamp updated_at = 7;
+  int64 version = 8;           // Version for conflict resolution
+  bool deleted = 9;            // Soft delete flag
+  
+  // One of the following will be populated based on type
+  oneof data {
+    CredentialsData credentials = 10;
+    TextData text = 11;
+    BinaryData binary = 12;
+    CardData card = 13;
+  }
+}
+
+// CRUD operation messages
+
+message CreateItemRequest {
+  DataItem item = 1;
+}
+
+message CreateItemResponse {
+  string id = 1;
+  int64 version = 2;
+  google.protobuf.Timestamp created_at = 3;
+}
+
+message UpdateItemRequest {
+  DataItem item = 1;
+  int64 client_version = 2;  // For optimistic locking
+}
+
+message UpdateItemResponse {
+  int64 version = 1;
+  google.protobuf.Timestamp updated_at = 2;
+  bool conflict = 3;          // True if version conflict detected
+  DataItem server_item = 4;   // Current server version in case of conflict
+}
+
+message DeleteItemRequest {
+  string id = 1;
+  int64 client_version = 2;
+}
+
+message DeleteItemResponse {
+  bool success = 1;
+  string message = 2;
+}
+
+message GetItemRequest {
+  string id = 1;
+}
+
+message GetItemResponse {
+  DataItem item = 1;
+}
+
+message ListItemsRequest {
+  ItemType type = 1;          // Filter by type (optional, 0 = all)
+  int32 page_size = 2;
+  int32 page_number = 3;
+}
+
+message ListItemsResponse {
+  repeated DataItem items = 1;
+  int32 total_count = 2;
+}
+
+// Synchronization messages
+
+message SyncDataRequest {
+  google.protobuf.Timestamp last_sync_time = 1;
+  repeated DataItem client_items = 2;  // Items modified on client since last sync
+}
+
+message SyncDataResponse {
+  repeated DataItem server_items = 1;  // Items modified on server since last sync
+  google.protobuf.Timestamp sync_time = 2;
+  repeated string conflicts = 3;       // IDs of items with conflicts
+}
+
