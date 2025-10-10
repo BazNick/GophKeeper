@@ -1,0 +1,62 @@
+# Binaries for programs and plugins
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+bin/
+*.test
+*.out
+
+# Build artifacts
+build/
+dist/
+
+# Go workspace file
+go.work
+
+# Test coverage
+coverage.out
+coverage.html
+*.cover
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# IDE specific files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Generated files
+pkg/proto/*.pb.go
+pkg/proto/*_grpc.pb.go
+
+# Config files with secrets
+config.json
+*.key
+*.pem
+*.crt
+
+# Client configuration
+.gophkeeper/
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Logs
+*.log
+logs/
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
